@@ -1,0 +1,457 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Croquis Fast Food</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: #101010;
+  color: white;
+  font-family: Arial, sans-serif;
+}
+
+header {
+  background: linear-gradient(135deg, #292000, #f5c400);
+  color: #111;
+  text-align: center;
+  padding: 30px 10px;
+}
+
+header h1 { margin: 0; }
+
+main {
+  max-width: 750px;
+  margin: auto;
+  padding: 15px;
+}
+
+h2 {
+  color: #f5c400;
+  border-bottom: 1px solid #51451c;
+  padding-bottom: 8px;
+}
+
+.section, .plat {
+  background: #222;
+  padding: 16px;
+  margin: 12px 0;
+  border-radius: 12px;
+  border: 1px solid #383838;
+}
+
+.plat {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.prix, .total {
+  color: #f5c400;
+  font-weight: bold;
+}
+
+button {
+  background: #f5c400;
+  color: #111;
+  border: none;
+  border-radius: 8px;
+  padding: 12px;
+  font-weight: bold;
+}
+
+input, select, textarea {
+  width: 100%;
+  padding: 13px;
+  margin: 8px 0 15px;
+  border-radius: 8px;
+  border: 1px solid #555;
+  background: #333;
+  color: white;
+  font-size: 15px;
+}
+
+label {
+  display: block;
+  color: #f5d34c;
+  font-weight: bold;
+}
+
+.whatsapp {
+  background: #25D366;
+  color: white;
+  width: 100%;
+  padding: 16px;
+  font-size: 16px;
+}
+
+small { color: #ccc; }
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>🍔 CROQUIS FAST FOOD</h1>
+<p>Bienvenue chez nous !</p>
+<p>Des plats délicieux, rien que pour vous.</p>
+</header>
+
+<main>
+
+<h2>🍽️ Notre menu</h2>
+<div id="menu">Chargement du menu...</div>
+
+<div class="section">
+<h2>🛒 Mon panier</h2>
+<div id="panier">Votre panier est vide.</div>
+<p class="total" id="sousTotal">Sous-total : 0 FC</p>
+<button onclick="viderPanier()">Vider le panier</button>
+</div>
+
+<div class="section">
+<h2>👤 Informations du client</h2>
+
+<label>Nom complet</label>
+<input id="nom" placeholder="Votre nom complet">
+
+<label>Téléphone</label>
+<input id="telephone" type="tel" placeholder="+243...">
+
+<label>Mode de réception</label>
+<select id="reception" onchange="actualiserLivraison()">
+<option value="livraison">Livraison à domicile</option>
+<option value="retrait">Retrait sur place</option>
+</select>
+
+<div id="zoneLivraison">
+<label>Zone de livraison</label>
+<select id="zone" onchange="calculerTotal()">
+<option value="">Choisir une zone</option>
+<option value="2000">Autour de Masanga-Mbila (2 000 FC)</option>
+<option value="4000">UPN / Matadi-Kibala / Cité Verte / Rond-point Ngaba (4 000 FC)</option>
+<option value="0">Autre zone (frais à convenir)</option>
+</select>
+
+<label>Adresse de livraison</label>
+<textarea id="adresse" placeholder="Quartier, avenue, numéro, référence..."></textarea>
+
+<button onclick="localiser()">📍 Me localiser</button>
+<p id="position"><small>Aucune position GPS enregistrée.</small></p>
+</div>
+</div>
+
+<div class="section">
+<h2>💳 Mode de paiement</h2>
+<select id="paiement">
+<option>Paiement à la livraison</option>
+<option>Vodacom M-Pesa</option>
+<option>Airtel Money</option>
+<option>Orange Money</option>
+</select>
+<small>Ne communiquez jamais votre code PIN Mobile Money.</small>
+</div>
+
+<div class="section">
+<h2>📲 Envoyer ma commande</h2>
+
+<label>Numéro WhatsApp destinataire</label>
+<select id="destinataire">
+<option value="243815887001">+243 815 887 001</option>
+<option value="243828739629">+243 828 739 629</option>
+<option value="243830992722">+243 830 992 722</option>
+</select>
+
+<p id="frais">Frais de livraison : non calculés</p>
+<p class="total" id="total">Total : 0 FC</p>
+
+<button class="whatsapp" onclick="envoyerCommande()">
+Envoyer ma commande sur WhatsApp
+</button>
+</div>
+
+</main>
+
+<script>
+let plats = [];
+let panier = [];
+let gps = "";
+
+// CHARGER LE MENU DEPUIS LE SERVEUR
+
+async function chargerMenu() {
+  const menu = document.getElementById("menu");
+
+  try {
+    const reponse = await fetch("/api/plats");
+
+    if (!reponse.ok) {
+      throw new Error("Erreur de chargement");
+    }
+
+    const donnees = await reponse.json();
+
+    if (!Array.isArray(donnees) || donnees.length !== 6) {
+      throw new Error("Menu invalide");
+    }
+
+    plats = donnees;
+    afficherMenu();
+
+  } catch (erreur) {
+    menu.textContent =
+      "Impossible de charger le menu. Réessayez plus tard.";
+  }
+}
+
+function afficherMenu() {
+  const menu = document.getElementById("menu");
+
+  menu.innerHTML = plats.map((plat, i) => `
+    <div class="plat">
+      <div>
+        <strong>${plat.nom}</strong><br>
+        <span class="prix">${plat.prix.toLocaleString("fr-FR")} FC</span>
+      </div>
+      <button onclick="ajouter(${i})">Ajouter</button>
+    </div>
+  `).join("");
+}
+
+function ajouter(index) {
+  const plat = plats[index];
+
+  if (!plat) return;
+
+  const existant = panier.find(p => p.nom === plat.nom);
+
+  if (existant) {
+    existant.quantite++;
+  } else {
+    panier.push({...plat, quantite:1});
+  }
+
+  afficherPanier();
+}
+
+function afficherPanier() {
+  const zone = document.getElementById("panier");
+
+  if (panier.length === 0) {
+    zone.innerHTML = "Votre panier est vide.";
+  } else {
+    zone.innerHTML = panier.map((p, i) => `
+      <p>
+        ${p.nom} × ${p.quantite}
+        <button onclick="changerQuantite(${i},-1)">−</button>
+        <button onclick="changerQuantite(${i},1)">+</button>
+        = ${(p.prix*p.quantite).toLocaleString("fr-FR")} FC
+      </p>
+    `).join("");
+  }
+
+  calculerTotal();
+}
+
+function changerQuantite(index, valeur) {
+  panier[index].quantite += valeur;
+
+  if (panier[index].quantite <= 0) {
+    panier.splice(index, 1);
+  }
+
+  afficherPanier();
+}
+
+function viderPanier() {
+  panier = [];
+  afficherPanier();
+}
+
+function montantPlats() {
+  return panier.reduce((s,p) => s + p.prix*p.quantite, 0);
+}
+
+function actualiserLivraison() {
+  const retrait =
+    document.getElementById("reception").value === "retrait";
+
+  document.getElementById("zoneLivraison").style.display =
+    retrait ? "none" : "block";
+
+  calculerTotal();
+}
+
+function calculerTotal() {
+  const sousTotal = montantPlats();
+  const retrait =
+    document.getElementById("reception").value === "retrait";
+  const zone = document.getElementById("zone").value;
+
+  let frais = 0;
+  let texte = "";
+
+  if (retrait) {
+    texte = "Aucun frais (retrait sur place)";
+  } else if (zone === "") {
+    texte = "Choisissez votre zone de livraison";
+  } else if (zone === "0") {
+    texte = "Frais de livraison à convenir";
+  } else {
+    frais = Number(zone);
+    texte = "Frais de livraison : " +
+      frais.toLocaleString("fr-FR") + " FC";
+  }
+
+  document.getElementById("sousTotal").textContent =
+    "Sous-total : " + sousTotal.toLocaleString("fr-FR") + " FC";
+
+  document.getElementById("frais").textContent = texte;
+
+  document.getElementById("total").textContent =
+    "Total : " + (sousTotal + frais).toLocaleString("fr-FR") + " FC";
+}
+
+function localiser() {
+  const affichage = document.getElementById("position");
+
+  if (!navigator.geolocation) {
+    affichage.textContent = "Géolocalisation indisponible.";
+    return;
+  }
+
+  affichage.textContent = "Recherche de votre position...";
+
+  navigator.geolocation.getCurrentPosition(
+    function(position) {
+      const lat = position.coords.latitude;
+      const lon = position.coords.longitude;
+
+      gps = "https://www.google.com/maps?q=" + lat + "," + lon;
+
+      affichage.innerHTML =
+        'Position enregistrée : <a target="_blank" href="' +
+        gps + '">Voir sur Google Maps</a>';
+    },
+    function() {
+      affichage.textContent =
+        "Position non obtenue. Vérifiez les autorisations GPS.";
+    }
+  );
+}
+
+// ENVOYER LA COMMANDE
+
+async function envoyerCommande() {
+  const nom = document.getElementById("nom").value.trim();
+  const telephone = document.getElementById("telephone").value.trim();
+  const reception = document.getElementById("reception").value;
+  const zone = document.getElementById("zone").value;
+  const adresse = document.getElementById("adresse").value.trim();
+  const paiement = document.getElementById("paiement").value;
+
+  if (plats.length !== 6) {
+    alert("Le menu n'est pas encore chargé.");
+    return;
+  }
+
+  if (panier.length === 0) {
+    alert("Ajoutez au moins un plat.");
+    return;
+  }
+
+  if (!nom || !telephone) {
+    alert("Remplissez votre nom et votre téléphone.");
+    return;
+  }
+
+  if (reception === "livraison" && (!zone || !adresse)) {
+    alert("Choisissez votre zone et indiquez votre adresse.");
+    return;
+  }
+
+  const frais = reception === "retrait" ? 0 : Number(zone);
+  const total = montantPlats() + frais;
+
+  let message = "🍔 NOUVELLE COMMANDE - CROQUIS FAST FOOD\n\n";
+  message += "Client : " + nom + "\n";
+  message += "Téléphone : " + telephone + "\n\n";
+  message += "COMMANDE :\n";
+
+  panier.forEach(p => {
+    message += "- " + p.nom + " x" + p.quantite +
+      " = " + (p.prix*p.quantite) + " FC\n";
+  });
+
+  message += "\nSous-total : " + montantPlats() + " FC\n";
+
+  if (reception === "retrait") {
+    message += "Réception : Retrait sur place\n";
+  } else {
+    message += "Réception : Livraison\n";
+    message += "Adresse : " + adresse + "\n";
+
+    if (zone === "0") {
+      message += "Livraison : Frais à convenir\n";
+    } else {
+      message += "Livraison : " + frais + " FC\n";
+    }
+
+    if (gps) message += "Position GPS : " + gps + "\n";
+  }
+
+  if (zone === "0" && reception === "livraison") {
+    message += "Total provisoire hors livraison : " + total + " FC\n";
+  } else {
+    message += "TOTAL : " + total + " FC\n";
+  }
+
+  message += "Paiement : " + paiement;
+
+  const numero = document.getElementById("destinataire").value;
+
+  const url = "https://wa.me/" + numero +
+    "?text=" + encodeURIComponent(message);
+
+  // ENREGISTRER LA COMMANDE SUR LE SERVEUR
+
+  try {
+    const reponse = await fetch("/api/orders", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        message: message,
+        numeroWhatsApp: numero
+      })
+    });
+
+    if (!reponse.ok) {
+      alert("Attention : la commande n'a pas été enregistrée.");
+    }
+
+  } catch (erreur) {
+    alert("Impossible de contacter le serveur.");
+  }
+
+  // OUVRIR WHATSAPP
+
+  window.open(url, "_blank");
+}
+
+// INITIALISATION
+
+chargerMenu();
+afficherPanier();
+
+</script>
+
+</body>
+</html>

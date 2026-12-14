@@ -1,0 +1,248 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Croquis Fast Food</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101010;color:white;font-family:Arial,sans-serif}
+header{background:#f5c400;color:#111;text-align:center;padding:20px}
+header h1{margin:0;font-size:27px}
+main{max-width:850px;margin:auto;padding:14px}
+h2{color:#f5c400}
+.menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.plat{background:#1d1d1d;border-radius:13px;overflow:hidden}
+.plat img{width:100%;height:145px;object-fit:cover;display:block}
+.info{padding:10px}
+.info h3{font-size:16px;margin:0 0 8px}
+.prix{color:#f5c400;font-weight:bold}
+button{border:0;border-radius:8px;padding:10px;background:#f5c400;color:#111;font-weight:bold}
+.plat button{width:100%}
+.section{background:#1d1d1d;padding:14px;border-radius:12px;margin:12px 0}
+.ligne{display:flex;justify-content:space-between;gap:10px;align-items:center;margin:12px 0}
+.quantite button{padding:5px 10px}
+.quantite span{display:inline-block;min-width:25px;text-align:center}
+label{display:block;margin:12px 0 5px}
+input,select,textarea{width:100%;padding:11px;border-radius:8px;border:1px solid #555;background:#292929;color:white;font-size:15px}
+textarea{min-height:70px}
+.total{font-size:19px;color:#f5c400;font-weight:bold}
+.whatsapp{width:100%;font-size:16px;margin-top:12px;background:#25d366;color:#062b12}
+.small{font-size:13px;color:#bbb}
+@media(max-width:360px){.menu{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+<h1>🍔 CROQUIS FAST FOOD</h1>
+<p>Le goût qui vous rassemble !</p>
+</header>
+
+<main>
+<h2>Notre menu</h2>
+<div class="menu" id="menu"></div>
+
+<h2>Votre commande</h2>
+<div class="section">
+<div id="panier">Votre panier est vide.</div>
+<div class="ligne"><span>Sous-total</span><strong id="sousTotal">0 FC</strong></div>
+</div>
+
+<h2>Vos informations</h2>
+<div class="section">
+<label>Nom complet</label>
+<input id="nom" placeholder="Votre nom complet">
+
+<label>Numéro de téléphone</label>
+<input id="telephone" type="tel" placeholder="Votre numéro">
+
+<label>Réception de la commande</label>
+<select id="mode" onchange="changerMode()">
+<option value="livraison">Livraison à domicile</option>
+<option value="retrait">Retrait sur place</option>
+</select>
+
+<div id="zoneBloc">
+<label>Zone de livraison</label>
+<select id="zone" onchange="calculer()">
+<option value="2000">Masanga-Mbila et environs — 2.000 FC</option>
+<option value="4000">UPN, Matadi-Kibala, Cité Verte, Rond-point Ngaba — 4.000 FC</option>
+<option value="0">Autre zone — frais à convenir</option>
+</select>
+
+<label>Adresse et point de repère</label>
+<textarea id="adresse" placeholder="Votre adresse complète"></textarea>
+
+<button type="button" onclick="localiser()">📍 Me localiser avec le GPS</button>
+<p class="small" id="gpsInfo">Vous pouvez aussi saisir votre adresse manuellement.</p>
+</div>
+
+<label>Mode de paiement</label>
+<select id="paiement">
+<option>Paiement à la livraison</option>
+<option>Vodacom M-Pesa</option>
+<option>Airtel Money</option>
+<option>Orange Money</option>
+</select>
+
+<label>Envoyer la commande à</label>
+<select id="numeroWhatsApp">
+<option value="243815887001">+243 815 887 001</option>
+<option value="243828739629">+243 828 739 629</option>
+<option value="243830992722">+243 830 992 722</option>
+</select>
+
+<div class="ligne"><span>Frais de livraison</span><strong id="frais">2.000 FC</strong></div>
+<div class="ligne total"><span>Total à payer</span><strong id="total">2.000 FC</strong></div>
+
+<p class="small">Pour une autre zone, les frais seront confirmés par Croquis Fast Food. Ne communiquez jamais votre code PIN Mobile Money.</p>
+<button class="whatsapp" onclick="envoyerCommande()">Envoyer ma commande sur WhatsApp</button>
+</div>
+</main>
+
+<script>
+const plats=[
+{nom:"Frites + cuisse",prix:6000,image:"https://images.unsplash.com/photo-1626082927389-6cd097cdc6ec?w=700"},
+{nom:"Makemba + cuisse",prix:6000,image:"https://images.unsplash.com/photo-1604329760661-e71dc83f8f26?w=700"},
+{nom:"Frites + saucisse",prix:5000,image:"https://images.unsplash.com/photo-1573080496219-bb080dd4f877?w=700"},
+{nom:"Chawarma",prix:5000,image:"https://images.unsplash.com/photo-1529006557810-274b9b2fc783?w=700"},
+{nom:"Hamburger",prix:4000,image:"https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=700"},
+{nom:"Portion de frites",prix:3000,image:"https://images.unsplash.com/photo-1630384060421-cb20d0e0649d?w=700"}
+];
+
+let panier={};
+function fc(n){return Math.round(n).toLocaleString("fr-FR")+" FC"}
+
+function afficherMenu(){
+document.getElementById("menu").innerHTML=plats.map((p,i)=>`
+<article class="plat">
+<img src="${p.image}" alt="${p.nom}" loading="lazy" onerror="this.style.display='none'">
+<div class="info">
+<h3>${p.nom}</h3>
+<p class="prix">${fc(p.prix)}</p>
+<button onclick="ajouter(${i})">Ajouter au panier</button>
+</div>
+</article>`).join("");
+}
+
+function ajouter(i){
+panier[i]=(panier[i]||0)+1;
+afficherPanier();
+}
+
+function changerQte(i,d){
+panier[i]=(panier[i]||0)+d;
+if(panier[i]<=0)delete panier[i];
+afficherPanier();
+}
+
+function afficherPanier(){
+const ids=Object.keys(panier);
+document.getElementById("panier").innerHTML=ids.length?
+ids.map(k=>`
+<div class="ligne">
+<span>${plats[k].nom}<br>${fc(plats[k].prix)} l'unité</span>
+<span class="quantite">
+<button onclick="changerQte(${k},-1)">−</button>
+<span>${panier[k]}</span>
+<button onclick="changerQte(${k},1)">+</button>
+</span>
+<strong>${fc(plats[k].prix*panier[k])}</strong>
+</div>`).join(""):"Votre panier est vide.";
+calculer();
+}
+
+function calculer(){
+let sous=Object.keys(panier).reduce((s,k)=>s+plats[k].prix*panier[k],0);
+let frais=document.getElementById("mode").value==="retrait"?0:Number(document.getElementById("zone").value);
+document.getElementById("sousTotal").textContent=fc(sous);
+document.getElementById("frais").textContent=document.getElementById("mode").value==="retrait"?"0 FC":(frais===0?"À convenir":fc(frais));
+document.getElementById("total").textContent=fc(sous+frais);
+}
+
+function changerMode(){
+document.getElementById("zoneBloc").style.display=document.getElementById("mode").value==="livraison"?"block":"none";
+calculer();
+}
+
+let positionGPS="";
+function localiser(){
+const info=document.getElementById("gpsInfo");
+if(!navigator.geolocation){
+info.textContent="GPS indisponible sur cet appareil.";
+return;
+}
+info.textContent="Recherche de votre position...";
+navigator.geolocation.getCurrentPosition(pos=>{
+positionGPS="https://www.google.com/maps?q="+pos.coords.latitude+","+pos.coords.longitude;
+info.textContent="Position enregistrée. Elle sera jointe à votre commande.";
+},()=>{
+info.textContent="Position non obtenue. Saisissez votre adresse manuellement.";
+},{enableHighAccuracy:true,timeout:15000});
+}
+
+async function envoyerCommande(){
+const nom=document.getElementById("nom").value.trim();
+const tel=document.getElementById("telephone").value.trim();
+const ids=Object.keys(panier);
+
+if(!ids.length){alert("Ajoutez au moins un plat au panier.");return;}
+if(!nom||!tel){alert("Saisissez votre nom et votre téléphone.");return;}
+
+const mode=document.getElementById("mode").value;
+const sous=ids.reduce((s,k)=>s+plats[k].prix*panier[k],0);
+const frais=mode==="retrait"?0:Number(document.getElementById("zone").value);
+const lignes=ids.map(k=>"- "+plats[k].nom+" x"+panier[k]+" : "+fc(plats[k].prix*panier[k])).join("\n");
+const fraisTexte=mode==="retrait"?"0 FC":(frais===0?"À convenir":fc(frais));
+
+const message="Bonjour Croquis Fast Food ! Voici ma commande :\n\n"+
+lignes+"\n\nSous-total : "+fc(sous)+
+"\nRéception : "+(mode==="retrait"?"Retrait sur place":"Livraison")+
+"\nFrais de livraison : "+fraisTexte+
+"\nTotal : "+(frais===0&&mode==="livraison"?"À confirmer après accord sur les frais":fc(sous+frais))+
+"\n\nNom : "+nom+
+"\nTéléphone : "+tel+
+"\nAdresse : "+(document.getElementById("adresse").value||"Non précisée")+
+"\nGPS : "+(positionGPS||"Non partagé")+
+"\nPaiement : "+document.getElementById("paiement").value;
+
+
+const numero=document.getElementById("numeroWhatsApp").value;
+
+// Enregistrer la commande sur le serveur
+try {
+  const reponse = await fetch("/api/orders", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      message: message,
+      numeroWhatsApp: numero
+    })
+  });
+
+  if (!reponse.ok) {
+  const erreur = await reponse.text();
+  alert("Erreur serveur (" + reponse.status + ") : " + erreur);
+  return;
+  }
+} catch (erreur) {
+  alert("Impossible de contacter le serveur.");
+}
+
+// Ouvrir WhatsApp
+window.open(
+  "https://wa.me/" + numero +
+  "?text=" + encodeURIComponent(message),
+  "_blank"
+);
+}
+
+
+afficherMenu();
+afficherPanier();
+</script>
+</body>
+</html>

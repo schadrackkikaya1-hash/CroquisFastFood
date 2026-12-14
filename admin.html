@@ -1,0 +1,537 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#111111">
+<title>Administration - Croquis Fast Food</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#111;color:white;
+ font-family:Arial,sans-serif;
+}
+header{
+ background:#1d1d1d;border-bottom:3px solid #e5b52e;
+ padding:17px;display:flex;
+ justify-content:space-between;align-items:center;
+}
+.logo{color:#e5b52e;font-size:21px;font-weight:bold}
+button{
+ border:0;border-radius:7px;padding:12px;
+ background:#e5b52e;color:#111;
+ font-weight:bold;cursor:pointer;
+}
+button:disabled{opacity:.5}
+.container{max-width:950px;margin:auto;padding:16px}
+h2{color:#e5b52e}
+input,select{
+ width:100%;padding:13px;margin:9px 0;
+ border:1px solid #555;border-radius:7px;
+ background:#292929;color:white;
+}
+#connexion{
+ max-width:420px;margin:55px auto;
+ padding:25px;background:#202020;
+ border:1px solid #e5b52e;border-radius:14px;
+}
+#connexion button{width:100%;margin-top:10px}
+#espace{display:none}
+.grille{
+ display:grid;grid-template-columns:repeat(2,1fr);
+ gap:12px;
+}
+.carte{
+ background:#202020;border:1px solid #444;
+ border-radius:10px;padding:15px;margin:12px 0;
+}
+.nombre{font-size:25px;color:#e5b52e;font-weight:bold}
+.menu{
+ display:grid;grid-template-columns:repeat(2,1fr);
+ gap:10px;margin:20px 0;
+}
+.menu button{min-height:65px}
+.section{
+ background:#202020;padding:16px;
+ margin-top:15px;border-radius:10px;
+ border:1px solid #444;
+}
+.section[hidden]{display:none}
+.message{color:#ff7777;text-align:center}
+.succes{color:#8be29a;text-align:center}
+.details{
+ white-space:pre-wrap;overflow-wrap:anywhere;
+ line-height:1.6;color:#eee;
+}
+.statut{color:#e5b52e;font-weight:bold}
+.plat-admin{
+ background:#292929;
+ border:1px solid #444;
+ border-radius:9px;
+ padding:12px;
+ margin:12px 0;
+}
+.plat-admin label{
+ display:block;
+ color:#e5b52e;
+ font-weight:bold;
+}
+.bouton-large{width:100%;margin-top:12px}
+footer{text-align:center;color:#888;padding:20px}
+@media(max-width:450px){
+ .container{padding:10px}
+ header{padding:13px}
+ .logo{font-size:17px}
+ .menu button{font-size:12px}
+}
+</style>
+</head>
+
+<body>
+
+<div id="connexion">
+ <div class="logo">CROQUIS FAST FOOD</div>
+ <h2>Connexion administrateur</h2>
+
+ <form id="formulaire">
+  <label for="identifiant">Téléphone ou adresse e-mail</label>
+  <input id="identifiant" required autocomplete="username">
+
+  <label for="motdepasse">Mot de passe</label>
+  <input id="motdepasse" type="password"
+   required autocomplete="current-password">
+
+  <button type="submit" id="boutonConnexion">
+   SE CONNECTER
+  </button>
+
+  <p class="message" id="message"></p>
+ </form>
+</div>
+
+<div id="espace">
+
+<header>
+ <div class="logo">CROQUIS FAST FOOD</div>
+ <button id="deconnexion">DÉCONNEXION</button>
+</header>
+
+<div class="container">
+
+ <h2>Tableau de bord</h2>
+ <p>Bienvenue dans votre espace de gestion.</p>
+
+ <div class="grille">
+  <div class="carte">
+   <p>Commandes reçues</p>
+   <div class="nombre" id="nombreCommandes">0</div>
+  </div>
+
+  <div class="carte">
+   <p>Ventes enregistrées</p>
+   <div class="nombre" id="ventes">0 FC</div>
+  </div>
+
+  <div class="carte">
+   <p>Plats disponibles</p>
+   <div class="nombre" id="nombrePlats">6</div>
+  </div>
+
+  <div class="carte">
+   <p>Statut du système</p>
+   <div class="nombre">ACTIF</div>
+  </div>
+ </div>
+
+ <h2>Gestion du restaurant</h2>
+
+ <div class="menu">
+  <button onclick="ouvrir('commandesSection')">COMMANDES</button>
+  <button onclick="ouvrir('platsSection')">GÉRER LES PLATS</button>
+  <button onclick="ouvrir('ventesSection')">STATISTIQUES</button>
+  <button onclick="ouvrir('infosSection')">INFORMATIONS</button>
+ </div>
+
+ <div class="section" id="commandesSection" hidden>
+  <h2>Commandes reçues</h2>
+  <button onclick="chargerCommandes()">ACTUALISER</button>
+  <div id="listeCommandes">
+   Chargement des commandes...
+  </div>
+ </div>
+
+ <div class="section" id="platsSection" hidden>
+  <h2>Gestion du menu</h2>
+  <p>Modifie les noms et les prix de tes plats.</p>
+
+  <div id="editeurPlats">
+   Chargement du menu...
+  </div>
+
+  <button class="bouton-large" id="boutonEnregistrer"
+   onclick="enregistrerPlats()">
+   ENREGISTRER LES MODIFICATIONS
+  </button>
+
+  <p id="messagePlats"></p>
+ </div>
+
+ <div class="section" id="ventesSection" hidden>
+  <h2>Statistiques</h2>
+  <p id="statistiques">Chargement...</p>
+  <button onclick="chargerCommandes()">ACTUALISER LES STATISTIQUES</button>
+ </div>
+
+ <div class="section" id="infosSection" hidden>
+  <h2>Informations du restaurant</h2>
+  <p><strong>Nom :</strong> Croquis Fast Food</p>
+  <p><strong>Adresse :</strong> Masanga-Mbila, Mont-Ngafula, Kinshasa.</p>
+  <p><strong>Livraison courte :</strong> 2 000 FC</p>
+  <p><strong>Livraison longue :</strong> 4 000 FC</p>
+ </div>
+
+</div>
+</div>
+
+<footer>
+ CROQUIS FAST FOOD — Administration
+</footer>
+
+<script>
+const formulaire=document.getElementById("formulaire");
+const message=document.getElementById("message");
+
+function afficherEspace(){
+ document.getElementById("connexion").style.display="none";
+ document.getElementById("espace").style.display="block";
+}
+
+async function verifierConnexion(){
+ try{
+  const reponse=await fetch("/api/admin");
+
+  if(reponse.ok){
+   afficherEspace();
+   await chargerCommandes();
+  }
+ }catch(erreur){
+  message.textContent="Impossible de contacter le serveur.";
+ }
+}
+
+formulaire.addEventListener("submit",async function(e){
+ e.preventDefault();
+
+ const bouton=document.getElementById("boutonConnexion");
+ bouton.disabled=true;
+ message.textContent="Vérification en cours...";
+
+ try{
+  const reponse=await fetch("/api/login",{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({
+    identifiant:document.getElementById("identifiant").value.trim(),
+    motdepasse:document.getElementById("motdepasse").value
+   })
+  });
+
+  const resultat=await reponse.json();
+
+  if(!reponse.ok){
+   message.textContent=resultat.message || "Connexion refusée.";
+   return;
+  }
+
+  afficherEspace();
+  await chargerCommandes();
+
+ }catch(erreur){
+  message.textContent="Impossible de contacter le serveur.";
+ }finally{
+  bouton.disabled=false;
+ }
+});
+
+document.getElementById("deconnexion")
+.addEventListener("click",async function(){
+ try{
+  await fetch("/api/logout",{method:"POST"});
+ }catch(erreur){}
+ location.reload();
+});
+
+function ouvrir(id){
+ document.querySelectorAll(".section").forEach(section=>{
+  section.hidden=true;
+ });
+
+ document.getElementById(id).hidden=false;
+
+ if(id==="commandesSection"||id==="ventesSection"){
+  chargerCommandes();
+ }
+
+ if(id==="platsSection"){
+  chargerPlats();
+ }
+}
+
+function extraireTotal(texte){
+ const correspondance=texte.match(
+  /^\s*TOTAL\s*:\s*([\d\s\u00A0\u202F]+)\s*FC/im
+ );
+
+ if(!correspondance)return 0;
+
+ return parseInt(
+  correspondance[1].replace(/\s/g,"").replace(/\u202f/g,""),
+  10
+ )||0;
+}
+
+async function chargerCommandes(){
+ const liste=document.getElementById("listeCommandes");
+ liste.textContent="Chargement des commandes...";
+
+ try{
+  const reponse=await fetch("/api/orders");
+
+  if(!reponse.ok){
+   liste.textContent="Impossible de récupérer les commandes. Vérifie ta connexion.";
+   return;
+  }
+
+  const resultat=await reponse.json();
+  const commandes=resultat.commandes||[];
+
+  document.getElementById("nombreCommandes").textContent=commandes.length;
+
+  const ventes=commandes.reduce((total,commande)=>{
+   if(commande.statut==="Annulée")return total;
+   return total+extraireTotal(commande.details?.message||"");
+  },0);
+
+  document.getElementById("ventes").textContent=
+   ventes.toLocaleString("fr-FR")+" FC";
+
+  document.getElementById("statistiques").textContent=
+   "Nombre de commandes : "+commandes.length+
+   "\nVentes estimées (hors commandes annulées) : "+
+   ventes.toLocaleString("fr-FR")+" FC";
+
+  liste.innerHTML="";
+
+  if(commandes.length===0){
+   liste.textContent="Aucune commande reçue pour le moment.";
+   return;
+  }
+
+  commandes.slice().reverse().forEach(commande=>{
+   const carte=document.createElement("div");
+   carte.className="carte";
+
+   const titre=document.createElement("h3");
+   titre.style.color="#e5b52e";
+   titre.textContent="Commande n° "+commande.id;
+
+   const date=document.createElement("p");
+   date.textContent="Date : "+
+    new Date(commande.date).toLocaleString("fr-FR");
+
+   const details=document.createElement("p");
+   details.className="details";
+   details.textContent=commande.details?.message||
+    "Détails indisponibles.";
+
+   const numero=document.createElement("p");
+   numero.textContent="WhatsApp : "+
+    (commande.details?.numeroWhatsApp||"Non indiqué");
+
+   const statut=document.createElement("p");
+   statut.className="statut";
+   statut.textContent="Statut actuel : "+(commande.statut||"Nouvelle");
+
+   const choix=document.createElement("select");
+
+   [
+    "Nouvelle",
+    "En préparation",
+    "En livraison",
+    "Livrée",
+    "Annulée"
+   ].forEach(etat=>{
+    const option=document.createElement("option");
+    option.value=etat;
+    option.textContent=etat;
+    choix.appendChild(option);
+   });
+
+   choix.value=commande.statut||"Nouvelle";
+
+   const bouton=document.createElement("button");
+   bouton.textContent="MODIFIER LE STATUT";
+   bouton.style.width="100%";
+
+   bouton.addEventListener("click",async()=>{
+    bouton.disabled=true;
+
+    try{
+     const r=await fetch(
+      "/api/orders/"+encodeURIComponent(commande.id)+"/status",
+      {
+       method:"PATCH",
+       headers:{"Content-Type":"application/json"},
+       body:JSON.stringify({statut:choix.value})
+      }
+     );
+
+     const resultatPatch=await r.json();
+
+     if(!r.ok){
+      alert(resultatPatch.message||"Erreur de modification.");
+      return;
+     }
+
+     alert("Statut modifié avec succès !");
+     await chargerCommandes();
+
+    }catch(erreur){
+     alert("Impossible de contacter le serveur.");
+    }finally{
+     bouton.disabled=false;
+    }
+   });
+
+   carte.append(
+    titre,date,details,numero,statut,choix,bouton
+   );
+
+   liste.appendChild(carte);
+  });
+
+ }catch(erreur){
+  liste.textContent="Erreur de connexion au serveur.";
+ }
+}
+
+async function chargerPlats(){
+ const editeur=document.getElementById("editeurPlats");
+ const message=document.getElementById("messagePlats");
+
+ editeur.textContent="Chargement du menu...";
+ message.textContent="";
+
+ try{
+  const reponse=await fetch("/api/plats");
+
+  if(!reponse.ok){
+   throw new Error("Impossible de charger le menu.");
+  }
+
+  const plats=await reponse.json();
+
+  if(!Array.isArray(plats)||plats.length!==6){
+   throw new Error("Le menu reçu est invalide.");
+  }
+
+  editeur.innerHTML="";
+
+  plats.forEach((plat,index)=>{
+   const bloc=document.createElement("div");
+   bloc.className="plat-admin";
+
+   const labelNom=document.createElement("label");
+   labelNom.textContent="Nom du plat "+(index+1);
+
+   const nom=document.createElement("input");
+   nom.type="text";
+   nom.className="nom-plat";
+   nom.value=plat.nom;
+   nom.required=true;
+   nom.maxLength=80;
+
+   const labelPrix=document.createElement("label");
+   labelPrix.textContent="Prix en FC";
+
+   const prix=document.createElement("input");
+   prix.type="number";
+   prix.className="prix-plat";
+   prix.value=plat.prix;
+   prix.min=500;
+   prix.max=100000;
+   prix.step=500;
+   prix.required=true;
+
+   bloc.append(labelNom,nom,labelPrix,prix);
+   editeur.appendChild(bloc);
+  });
+
+  document.getElementById("nombrePlats").textContent=plats.length;
+
+ }catch(erreur){
+  editeur.textContent=erreur.message;
+ }
+}
+
+async function enregistrerPlats(){
+ const bouton=document.getElementById("boutonEnregistrer");
+ const message=document.getElementById("messagePlats");
+ const blocs=document.querySelectorAll(".plat-admin");
+
+ if(blocs.length!==6){
+  message.className="message";
+  message.textContent="Impossible d'enregistrer : menu incomplet.";
+  return;
+ }
+
+ const plats=[];
+
+ for(const bloc of blocs){
+  const nom=bloc.querySelector(".nom-plat").value.trim();
+  const prix=Number(bloc.querySelector(".prix-plat").value);
+
+  if(!nom||!Number.isInteger(prix)||prix<500||prix>100000){
+   message.className="message";
+   message.textContent="Vérifie les noms et les prix. Prix autorisés : 500 à 100 000 FC.";
+   return;
+  }
+
+  plats.push({nom,prix});
+ }
+
+ bouton.disabled=true;
+ message.className="";
+ message.textContent="Enregistrement en cours...";
+
+ try{
+  const reponse=await fetch("/api/plats",{
+   method:"PUT",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify(plats)
+  });
+
+  const resultat=await reponse.json();
+
+  if(!reponse.ok){
+   throw new Error(resultat.message||"Échec de l'enregistrement.");
+  }
+
+  message.className="succes";
+  message.textContent="Menu et prix enregistrés avec succès !";
+
+ }catch(erreur){
+  message.className="message";
+  message.textContent=erreur.message;
+ }finally{
+  bouton.disabled=false;
+ }
+}
+
+verifierConnexion();
+</script>
+
+</body>
+</html>
