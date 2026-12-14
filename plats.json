@@ -1,0 +1,26 @@
+[
+  {
+    "nom": "Plat frites + cuisse",
+    "prix": 6000
+  },
+  {
+    "nom": "Plat Makemba + cuisse",
+    "prix": 6000
+  },
+  {
+    "nom": "Plat frites + saucisse",
+    "prix": 5000
+  },
+  {
+    "nom": "Chawarma",
+    "prix": 5000
+  },
+  {
+    "nom": "Burger",
+    "prix": 4000
+  },
+  {
+    "nom": "Portion frites",
+    "prix": 3000
+  }
+]
