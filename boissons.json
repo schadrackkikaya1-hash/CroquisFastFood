@@ -1,0 +1,58 @@
+[
+  {
+    "nom": "Heineken",
+    "prix": 4000
+  },
+  {
+    "nom": "Beaufort",
+    "prix": 4000
+  },
+  {
+    "nom": "Exo",
+    "prix": 4000
+  },
+  {
+    "nom": "Castel",
+    "prix": 3500
+  },
+  {
+    "nom": "Likofi",
+    "prix": 3000
+  },
+  {
+    "nom": "Bavaria",
+    "prix": 4000
+  },
+  {
+    "nom": "Coca-Cola (canette)",
+    "prix": 2500
+  },
+  {
+    "nom": "Fanta (canette)",
+    "prix": 2500
+  },
+  {
+    "nom": "Maltina",
+    "prix": 2500
+  },
+  {
+    "nom": "XXL",
+    "prix": 2000
+  },
+  {
+    "nom": "Fanta (Plastique)",
+    "prix": 1000
+  },
+  {
+    "nom": "Coca-Cola (Plastique)",
+    "prix": 1000
+  },
+  {
+    "nom": "Vitalo (Plastique)",
+    "prix": 1000
+  },
+  {
+    "nom": "Eau",
+    "prix": 500
+  }
+]
